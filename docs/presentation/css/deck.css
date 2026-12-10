@@ -551,6 +551,7 @@ body {
   font-size: 25px;
   line-height: 1.25;
   color: var(--navy);
+  text-wrap: balance; /* a sentence that needs two lines gets two of about the same length */
 }
 .reveal .body.cost .stores p.quiet {
   font-size: 20px;
