@@ -444,29 +444,29 @@
   </aside>
 </section>
 
-<!-- ======================================================= 8. Three optimisations, and what each one buys -->
+<!-- ======================================================= 8. Results: memory and time of the four methods -->
 <section>
-  <header><h2>Three optimisations</h2></header>
+  <header><h2>Performance by Backpropagation Method</h2></header>
   <!-- The two charts side by side (js/deck.js draws them from data/benchmark.js): memory on the left, time on the
-       right. Each click adds one method to the legend and to both charts. -->
+       right, each with its batch sizes under it. The legend is at the foot. Each click adds one method to the
+       legend and to both charts. -->
   <div class="body results">
-    <div class="legend">
-      <span class="key"><i style="background: var(--auto)"></i>Auto (compiled)</span>
-      <span class="key fragment" data-fragment-index="0"><i style="background: var(--checkpoints)"></i>+ checkpoints</span>
-      <span class="key fragment" data-fragment-index="1"><i class="dashed" style="color: var(--modes)"></i>+ modes</span>
-      <span class="key fragment" data-fragment-index="2"><i style="background: var(--kernel)"></i>Hand-written</span>
-    </div>
     <div class="charts">
       <div class="panel">
         <p class="top">Memory</p>
-        <div class="chart" data-metric="memory_gb" data-title="Peak Memory (GBs)" data-label="Peak GPU memory of one gradient step against batch size, for four methods"></div>
+        <div class="chart" data-metric="memory_gb" data-title="Peak Memory (GBs)" data-x="Batch Size" data-label="Peak GPU memory of one gradient step against batch size, for four methods"></div>
       </div>
       <div class="panel">
         <p class="top">Speed</p>
-        <div class="chart" data-metric="seconds" data-title="Iteration Time (s)" data-label="Time of one gradient step against batch size, for four methods"></div>
+        <div class="chart" data-metric="seconds" data-title="Iteration Time (s)" data-x="Batch Size" data-label="Time of one gradient step against batch size, for four methods"></div>
       </div>
     </div>
-    <p class="between">Batch Size</p>
+    <div class="legend">
+      <span class="key"><i style="background: var(--auto)"></i>Autodifferentiation</span>
+      <span class="key fragment" data-fragment-index="0"><i style="background: var(--checkpoints)"></i>With Checkpoints</span>
+      <span class="key fragment" data-fragment-index="1"><i class="dashed" style="color: var(--modes)"></i>With Modes</span>
+      <span class="key fragment" data-fragment-index="2"><i style="background: var(--kernel)"></i>Hand-Written CUDA Kernel</span>
+    </div>
   </div>
   <aside class="notes">
     One evaluation is one sound-matching step: simulate a batch of strings for 1 s (176 segments, 88.2 kHz,
@@ -505,6 +505,28 @@
   </aside>
 </section>
 
+<!-- ======================================================= 9. Takeaways -->
+<section>
+  <header><h2>Takeaways</h2></header>
+  <div class="body takeaways">
+    <ol>
+      <li>Finite-difference string synthesis is realistic, and increasingly cheap to run.</li>
+      <li>Backpropagating through it is not: with automatic differentiation it is slow and memory-hungry.</li>
+      <li>Checkpointing fixes the memory.</li>
+      <li>A sine transform lets the string's modes be stepped in parallel, which fixes the speed.</li>
+    </ol>
+  </div>
+  <aside class="notes">
+    One: finite-difference schemes follow the physics of the string, and synthesis with them now runs in real
+    time and on the GPU. Two: what keeps them out of differentiable synthesis is the cost of the gradient:
+    automatic differentiation stores every step, 5 GB for one second of one string, out of memory from 32
+    strings. Three: checkpoints bring the memory down to 0.6 to 2.1 GB, for 1.2 to 1.4 times the time. Four:
+    the sine transform wins that time back, 1.3 to 1.5 times faster than the grid, because every mode is
+    updated on its own; and because a mode needs only itself it can have its own GPU thread, which is what
+    the hand-written kernel does: 5 to 9 times faster again, in 0.6 to 1.2 GB.
+  </aside>
+</section>
+
 <!-- ======================================================= End -->
 <section class="end">
   <!-- On the left the one QR code, which leads to the project page (paper, code, slides and audio examples); on the right the
@@ -515,7 +537,6 @@
       <p class="what">Paper, code, slides and audio examples</p>
     </div>
     <div class="closing">
-      <p class="ask">Q?</p>
       <p class="thanks">Thank you for listening!</p>
     </div>
   </div>

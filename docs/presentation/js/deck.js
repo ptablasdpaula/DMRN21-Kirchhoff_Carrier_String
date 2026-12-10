@@ -51,14 +51,16 @@
   ForwardPass.build();
 
   // ---------------------------------------------------------------- result charts
-  // Two charts side by side. Each has its name (data-title) up its left side and the batch sizes under it; the
-  // legend above them, the word over each and "Batch Size" between them are in index.html. The colours are the
-  // same as --auto, --checkpoints, --modes and --kernel in css/deck.css.
+  // Two charts side by side, of the same size and with a grid line at the very top and bottom of each, so that
+  // they stand level. Each has its name (data-title) up its left side and the batch sizes, with their name
+  // (data-x), under it; the word over each and the legend under them are in index.html. The colours are the same
+  // as --auto, --checkpoints, --modes and --kernel in css/deck.css, and the names the same as in the legend.
   var COLOURS = { auto: "#0b0b0b", checkpoints: "#2c2e9d", modes: "#a855d9", kernel: "#d62839" };
+  var NAMES = { auto: "Autodifferentiation", checkpoints: "With Checkpoints", modes: "With Modes", kernel: "Hand-Written CUDA Kernel" };
   var DASHED = { modes: "2 9" }; // a line drawn in dashes, so that one lying under it (checkpoints, in memory) shows through
   var CHARTS = {
     // the range leaves room above the GPU's limit for the batches that do not fit
-    memory_gb: { unit: "GB", log: true, range: [0.4, 200], ticks: [0.5, 1, 2, 5, 10, 20, 50, 100], digits: 1 },
+    memory_gb: { unit: "GB", log: true, range: [0.4, 200], ticks: [0.5, 1, 2, 5, 10, 20, 50, 100, 200], digits: 1 },
     seconds: { unit: "s", log: false, range: [0, 5], ticks: [0, 1, 2, 3, 4, 5], digits: 2 },
   };
 
@@ -68,7 +70,7 @@
     var metric = host.dataset.metric;
     var spec = CHARTS[metric];
     var W = 560, ph = 350;
-    var m = { left: 74, right: 14, top: 8, bottom: 32 };
+    var m = { left: 74, right: 14, top: 8, bottom: 60 };
     var H = m.top + ph + m.bottom;
     var pw = W - m.left - m.right;
     var n = data.batches.length;
@@ -95,6 +97,8 @@
     data.batches.forEach(function (batch, i) {
       svg.push('<text class="tick" x="' + x(i) + '" y="' + (m.top + ph + 23) + '" text-anchor="middle">' + batch + "</text>");
     });
+    svg.push('<text class="axis-title" x="' + (m.left + pw / 2) + '" y="' + (H - 8) + '" text-anchor="middle">' +
+      host.dataset.x + "</text>");
     if (metric === "memory_gb") {
       // the GPU's limit is a threshold, so it is the one dashed line
       var limit = y(data.gpu_memory_gb);
@@ -117,7 +121,7 @@
         svg.push('<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="5.5" fill="' + colour +
           '" stroke="#ffffff" stroke-width="2"/>');
         svg.push('<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="14" fill="transparent"><title>' +
-          method.name + " · batch " + data.batches[p[2]] + " · " + p[3].toFixed(spec.digits) + " " + spec.unit + "</title></circle>");
+          NAMES[method.key] + " · batch " + data.batches[p[2]] + " · " + p[3].toFixed(spec.digits) + " " + spec.unit + "</title></circle>");
       });
       if (metric === "memory_gb" && points.length < n) {
         // a line that stops early: a cross above the limit at every batch size that did not fit, and why
@@ -140,7 +144,7 @@
     data.batches.forEach(function (b) { table.push("<th>batch " + b + "</th>"); });
     table.push("</tr>");
     data.methods.forEach(function (method) {
-      table.push("<tr><th>" + method.name + "</th>");
+      table.push("<tr><th>" + NAMES[method.key] + "</th>");
       method[metric].forEach(function (v) {
         table.push("<td>" + (v === null ? "out of memory" : v.toFixed(spec.digits) + " " + spec.unit) + "</td>");
       });
