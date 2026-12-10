@@ -9,7 +9,7 @@ Joshua D. Reiss. Online supplement: <https://ptablasdpaula.github.io/DMRN21-Kirc
 | `tests/` | Agreement with Russo et al.'s code (`nLinStringsConv-SAV/`, a submodule) and gradient checks of every implementation |
 | `benchmark/` | Time and memory of one gradient step (Table 1) |
 | `applications/` | Sound matching of recorded guitar notes and text-guided sound design, shown in the supplement |
-| `web/` | Builds the project page in `docs/`, which GitHub Pages serves: the supplement, with Paper and Presentation buttons that slide a full-window viewer in from the right |
+| `web/` | Builds the project page in `docs/`, which GitHub Pages serves: the abstract and one example of each application, with Paper and Presentation buttons that slide a full-window viewer in from the right |
 | `docs/presentation/` | The talk's slides (reveal.js), shown live by the page's Presentation button; its `README.md` says how to change them |
 | `paper_dmrn2026/` | The paper, and Table 1 with its data |
 | `hpc/` | Environment and job scripts for the cluster |

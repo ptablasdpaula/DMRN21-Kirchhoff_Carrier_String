@@ -1,20 +1,22 @@
-"""Build the project page (docs/index.html): the online supplement, with the paper and the talk one slide away.
+"""Build the project page (docs/index.html): the abstract and one example of each application, with the paper and
+the talk one slide away.
 
-The page itself is the supplement. Its Paper and Presentation buttons do not leave it or download anything:
-each slides a full-window viewer in from the right (the paper's page with zoom; the live slides from
-``docs/presentation``, audio included) and "Back to the page" slides it out again.
+The page is short on purpose: the abstract, one sound-matching example, one text-guided example, the citation.
+Its Paper and Presentation buttons do not leave it or download anything: each slides a full-window viewer in
+from the right (the paper's page with zoom; the live slides from ``docs/presentation``, audio included) and
+"Go back" slides it out again.
 
-Inputs: a sound-matching ``results.json`` (from ``sound_matching/evaluate.py``,
-assets copied under ``docs/supplement/sound_matching/``) and one or more CLAP
-``summary.json`` runs (assets copied under ``docs/supplement/semantic/<pair>/``); the paper's PDF
-(``paper_dmrn2026/main.pdf``, copied to ``docs/paper``) and the deck in ``docs/presentation``.
-Static HTML and CSS with one inline script, so GitHub Pages can serve the ``docs`` folder as is.
+Inputs: the sound-matching ``results.json`` (from ``sound_matching/evaluate.py``) with its audio and pictures
+under ``docs/supplement/sound_matching/``; the audio and picture of one text-guided run under
+``docs/supplement/semantic/``; the paper's PDF (``paper_dmrn2026/main.pdf``, copied to ``docs/paper``) and the
+deck in ``docs/presentation``. Which example of each is shown is set by ``SOUND_EXAMPLE`` and
+``SEMANTIC_EXAMPLE`` below. Static HTML and CSS with one inline script, so GitHub Pages can serve the ``docs``
+folder as is.
 """
 
 import argparse
 import html
 import json
-import re
 import shutil
 import struct
 from pathlib import Path
@@ -22,6 +24,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 TITLE = "Efficient Backpropagation for Finite-Difference Nonlinear String Synthesis"
 REPO = "https://github.com/ptablasdpaula/DMRN21-Kirchhoff_Carrier_String"
+GITHUB = "https://github.com/ptablasdpaula/"
+LINKEDIN = "https://www.linkedin.com/in/pablo-tablas-de-paula-499958124/"
 PAPER_PDF = ROOT / "paper_dmrn2026" / "main.pdf"
 EVENT = "Digital Music Research Network One-day Workshop · King's College London · 11 December 2026"
 DMRN = "https://www.qmul.ac.uk/dmrn/dmrn21/"
@@ -49,11 +53,34 @@ BIBTEX = """@inproceedings{Tablas:2026:Efficient,
   year      = {2026},
   month     = dec
 }"""
-ORDINALS = ("one", "two", "three", "four", "five", "six")
-SEMANTIC_TITLE = "Text-guided sound design with CLAP"
+# The one example of each application that the page shows. Change these to show another.
+SOUND_TITLE = "Sound Matching"
+# a note of results.json and one of its string families (None: the family that fits it best)
+SOUND_EXAMPLE = {"note": "guitar_acoustic_010-050-100", "family": None}
+SEMANTIC_TITLE = "Text-Guided Sound Synthesis"
+# a folder under docs/supplement/semantic, the files <name>_start.wav, <name>_end.wav and <name>.png in it, and
+# the prompt the string was optimised towards
+SEMANTIC_EXAMPLE = {"folder": "metallic_dull", "name": "dir0_rank0", "prompt": "a metallic plucked steel string"}
 
 # Bootstrap Icons 1.11.3 (MIT licence): the inner markup of each 16 x 16 icon.
 ICONS = {
+    "github": (
+        '<path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49'
+        "-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 "
+        "1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 "
+        "0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 "
+        ".27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 "
+        "3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 "
+        '8c0-4.42-3.58-8-8-8"/>'
+    ),
+    "linkedin": (
+        '<path d="M0 1.146C0 .513.526 0 1.175 0h13.65C15.474 0 16 .513 16 1.146v13.708c0 .633-.526 '
+        "1.146-1.175 1.146H1.175C.526 16 0 15.487 0 14.854zm4.943 12.248V6.169H2.542v7.225zm-1.2-8.212c.837 0"
+        " 1.358-.554 1.358-1.248-.015-.709-.52-1.248-1.342-1.248S2.4 3.226 2.4 3.934c0 .694.521 1.248 1.327 "
+        "1.248zm4.908 8.212V9.359c0-.216.016-.432.08-.586.173-.431.568-.878 1.232-.878.869 0 1.216.662 1.216 "
+        "1.634v3.865h2.401V9.25c0-2.22-1.184-3.252-2.764-3.252-1.274 0-1.845.7-2.165 "
+        '1.193v.025h-.016l.016-.025V6.169h-2.4c.03.678 0 7.225 0 7.225z"/>'
+    ),
     "arrow-left": (
         '<path fill-rule="evenodd" d="M15 8a.5.5 0 0 0-.5-.5H2.707l3.147-3.146a.5.5 0 1 0-.708-.708l-4 4a.5.5'
         ' 0 0 0 0 .708l4 4a.5.5 0 0 0 .708-.708L2.707 8.5H14.5A.5.5 0 0 0 15 8"/>'
@@ -162,8 +189,6 @@ border:1px solid var(--ink);border-radius:20px;background:#fff;color:var(--ink);
 padding:1rem 28px 0}
 .side-tabs{position:sticky;top:18px;align-self:start;max-height:calc(100vh - 36px);overflow:auto;
 border-right:1px solid var(--rule);padding:.5rem 14px .5rem 0}
-.tab-label{display:block;background:var(--tab);color:var(--accent-dark);font-weight:600;padding:10px 12px;
-margin:2px 0;border-radius:6px}
 .section-nav{list-style:none;margin:.35rem 0 .75rem;padding:0 0 0 2px;font-size:.78rem}
 .section-nav ol{list-style:none;margin:.15rem 0 .5rem;padding:0 0 0 10px}
 .section-nav a{display:block;padding:3px 8px;border-left:2px solid transparent;color:#5f6871;
@@ -174,9 +199,8 @@ border-radius:0 4px 4px 0}
 .content{min-width:0;padding-bottom:3rem}
 
 /* text of the page */
-.content>h2:first-child,.eyebrow+h2{margin-top:0}
-.eyebrow{text-transform:uppercase;letter-spacing:.12em;color:var(--eyebrow);font-size:.78rem;font-weight:700;
-margin:3.5rem 0 .4rem}
+.content>h2:first-child{margin-top:0}
+.prompt{font-size:1.1rem;margin:.2rem 0 1rem}
 h2{font-size:2rem;font-weight:600;line-height:1.2;margin:3.5rem 0 .5rem;text-wrap:balance;scroll-margin-top:16px}
 hr{border:0;border-top:1px solid var(--rule);margin:.25rem 0 1.25rem}
 h3{font-size:1.25rem;font-weight:600;line-height:1.3;margin:2rem 0 .5rem;scroll-margin-top:16px}
@@ -367,265 +391,56 @@ def e(x):
     return html.escape(str(x))
 
 
-def fmt(x, digits=3):
-    if x is None:
-        return "–"
-    if isinstance(x, (int,)) and not isinstance(x, bool):
-        return f"{x}"
-    ax = abs(x)
-    if ax != 0 and (ax < 1e-2 or ax >= 1e5):
-        return f"{x:.{digits - 1}e}"
-    return f"{x:.{digits}g}"
+def heading(anchor, title):
+    return f'<h2 id="{anchor}">{e(title)}</h2><hr>'
 
 
-def table(headers, rows, numeric=()):
-    head = "".join(f'<th class="{"num" if i in numeric else ""}">{e(h)}</th>' for i, h in enumerate(headers))
-    body = "".join(
-        "<tr>" + "".join(f'<td class="{"num" if i in numeric else ""}">{c}</td>' for i, c in enumerate(row)) + "</tr>"
-        for row in rows
+def example(players, image, alt):
+    """One example: what to listen to on the left (``(label, file)`` pairs), its picture on the right."""
+    listen = "".join(
+        f'<p class="small muted">{e(label)}</p><audio controls preload="none" src="{e(source)}"></audio>'
+        for label, source in players
     )
-    return f'<div class="tablewrap"><table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>'
+    return f'<div class="grid"><div>{listen}</div><div><img src="{e(image)}" alt="{e(alt)}" loading="lazy"></div></div>'
 
 
-def sound_matching_section(results, base):
-    stats = results["manifest"]["statistics"]
-    split_lines = "; ".join(
-        f"{split}: {s['acoustic_guitar']} acoustic-guitar notes of {s['total']}, "
-        + ", ".join(f"{k} −{v}" for k, v in s["removed_by_quality"].items())
-        + f", pool {s['pool']}"
-        for split, s in stats.items()
+def sound_section(results, base):
+    """A recorded guitar note and the string fitted to it, or nothing if the results do not hold the example."""
+    entry = next((n for n in (results or {}).get("notes", []) if n["note"]["note_str"] == SOUND_EXAMPLE["note"]), None)
+    if entry is None:
+        return ""
+    assets = entry["families"][SOUND_EXAMPLE["family"] or entry["winner"]]["assets"]
+    return heading("sound-matching", SOUND_TITLE) + example(
+        [
+            ("Recorded guitar note", f"{base}/{assets['target_matched_level.wav']}"),
+            ("Simulated string, fitted to it", f"{base}/{assets['fit.wav']}"),
+        ],
+        f"{base}/{assets['spectrograms.png']}",
+        "Spectrograms of the recorded note and of the fitted string",
     )
-    out = [
-        chapter(1, "sound-matching", "Sound matching on recorded guitar notes"),
-        f"<p>Target notes come from the NSynth dataset's acoustic-guitar subset, excluding notes labelled with the "
-        "<code>reverb</code>, <code>distortion</code>, <code>multiphonic</code> or <code>tempo-synced</code> "
-        "qualities "
-        f"({e(split_lines)}). Each note is trimmed to its first 3 s. All ten string parameters are fitted blind: "
-        "density, tension, "
-        "radius, Young's modulus, length, pluck amplitude, the two damping coefficients, and the pluck and pickup "
-        "positions. "
-        "The pitch label is never used in the fit; it is only reported afterwards. The loss is the cumulative "
-        "energy loss "
-        "(<code>cels-audio</code>, log-frequency weighted, all four cumulative directions) on unit-RMS waveforms "
-        "at 16 kHz, so level is not fitted "
-        f"and the pluck amplitude acts only through the string's nonlinearity. No body model is used.</p>",
-        "<p>Stage A runs 128 quasi-random starts over a whole string family (steel-core or nylon-core homogeneous "
-        "equivalents) on a "
-        "coarse grid whose interval count is set by the family's highest fundamental; stage B refines the eight "
-        "best distinct "
-        "candidates in a narrow box around the winner on a grid with as many intervals as that box allows. Both "
-        "stages use Adam on "
-        "box logits with per-candidate plateau decay and keep each candidate's lowest-loss iterate.</p>",
-        '<div class="note small">Identifiability: the waveform determines f₀ = √(T/μ)/(2L), the inharmonicity B = '
-        "π²EI/(TL²), the two decays, "
-        "the pluck and pickup fractions and, weakly through the pitch glide, the nonlinearity EA/T. Density, "
-        "radius, modulus, tension and "
-        "length are not individually identifiable; the catalogue lookup below (D'Addario unit weights, Woodhouse "
-        "et al. 2012 bending "
-        "stiffness per construction class) is what turns a fit into a physical string, scale length and fret.</div>",
-    ]
-    for entry in results["notes"]:
-        note = entry["note"]
-        out.append(
-            f'<h3 id="{e(note["note_str"])}">{e(note["note_str"])} <span class="tag">MIDI {note["pitch"]} · '
-            f"{fmt(note['label_f0_hz'], 4)} Hz · velocity {note['velocity']}</span></h3>"
-        )
-        for family, rec in entry["families"].items():
-            win = ' <span class="tag">best family</span>' if family == entry["winner"] else ""
-            assets = rec["assets"]
-            out.append(f'<h4>{e(family)} family{win}</h4><div class="grid"><div>')
-            if "target_matched_level.wav" in assets:
-                out.append(
-                    '<p class="small muted">target (level-matched)</p><audio controls preload="none" '
-                    f'src="{base}/{e(assets["target_matched_level.wav"])}"></audio>'
-                )
-            if "fit.wav" in assets:
-                out.append(
-                    '<p class="small muted">fit</p><audio controls preload="none" '
-                    f'src="{base}/{e(assets["fit.wav"])}"></audio>'
-                )
-            d, f = rec["derived"], rec["fitted"]
-            out.append(
-                table(
-                    ["metric", "value"],
-                    [
-                        ["CeL (lower is better)", fmt(rec["loss"], 4)],
-                        ["log-spectral distance", f"{fmt(rec['log_spectral_distance_db'], 3)} dB"],
-                        ["fitted f₁", f"{fmt(d['f1_hz'], 4)} Hz ({rec['f1_cents_vs_label']:+.0f} cents vs label)"],
-                        ["inharmonicity B", fmt(d["B"])],
-                        ["mass per length μ", f"{fmt(f['mu_kg_per_m'] * 1e3)} g/m"],
-                        [
-                            "stage A / B evaluations",
-                            f"{rec['stages']['A']['evaluations']} / {rec['stages']['B']['evaluations']}",
-                        ],
-                        [
-                            "stage A / B grid",
-                            f"{rec['stages']['A']['grid']['intervals']} intervals at "
-                            f"{rec['stages']['A']['grid']['integration_rate'] // 1000} kHz / "
-                            f"{rec['stages']['B']['grid']['intervals']} at "
-                            f"{rec['stages']['B']['grid']['integration_rate'] // 1000} kHz",
-                        ],
-                    ],
-                    numeric=(1,),
-                )
-            )
-            p = rec["physical"]
-            if rec.get("at_bounds"):
-                out.append(
-                    f'<p class="small muted">On a family-box bound: {e(", ".join(rec["at_bounds"]))}. The waveform '
-                    "does not pin these down individually; see the caveat above.</p>"
-                )
-            out.append(
-                table(
-                    ["parameter", "fitted"],
-                    [
-                        ["density ρ", f"{fmt(p['material_density'], 4)} kg/m³"],
-                        ["tension T", f"{fmt(p['tension'], 4)} N"],
-                        ["radius r", f"{fmt(p['radius'] * 1e3)} mm"],
-                        ["Young's modulus E", f"{fmt(p['young_modulus'] / 1e9)} GPa"],
-                        ["length L", f"{fmt(p['length'] * 100, 4)} cm"],
-                        ["pluck amplitude", f"{fmt(p['amplitude'] * 1e3)} mm"],
-                        ["σ₀", f"{fmt(p['sigma_0'])} s⁻¹"],
-                        ["σ₁", f"{fmt(p['sigma_1'])} m²/s"],
-                        ["pluck position", fmt(p["pluck_position"])],
-                        ["pickup position", fmt(p["pickup_position"])],
-                    ],
-                    numeric=(1,),
-                )
-            )
-            out.append("</div><div>")
-            if "spectrograms.png" in assets:
-                out.append(f'<img src="{base}/{e(assets["spectrograms.png"])}" alt="target and fit spectrograms">')
-            if "fit.gif" in assets:
-                out.append(
-                    '<p class="small muted">optimisation, iteration 0 to the end (current best candidate)</p><img '
-                    f'src="{base}/{e(assets["fit.gif"])}" alt="optimisation animation" loading="lazy">'
-                )
-            out.append("</div></div>")
-            if rec["catalogue"]:
-                out.append(
-                    '<p class="small muted">Nearest real strings (D\'Addario) by (μ, T, B) in log space, over 25.5 '
-                    "in, 24.75 in and 650 mm scales and frets 0–12:</p>"
-                )
-                out.append(
-                    table(
-                        [
-                            "string",
-                            "construction",
-                            "gauge (in)",
-                            "scale",
-                            "fret",
-                            "predicted T",
-                            "predicted B",
-                            "distance",
-                        ],
-                        [
-                            [
-                                e(m["code"]),
-                                e(m["material"] or m["class"]),
-                                f"{m['diameter_in']:.3f}",
-                                e(m["scale"]),
-                                m["fret"],
-                                f"{m['tension_n']:.0f} N",
-                                fmt(m["B"]),
-                                fmt(m["distance"]),
-                            ]
-                            for m in rec["catalogue"]
-                        ],
-                        numeric=(2, 4, 5, 6, 7),
-                    )
-                )
-    return "\n".join(out)
 
 
-def semantic_section(runs, base):
-    out = [
-        chapter(2, "semantic", SEMANTIC_TITLE),
-        "<p>Following Text2FX, the string's parameters are optimised so that the CLAP audio embedding of the "
-        "rendered sound moves along "
-        "the direction from a contrasting prompt to a target prompt: the loss is one minus the displacement of the "
-        "embedding along that direction (a margin objective). The string box is wide: stress 50 MPa–1 GPa, "
-        "radius 0.15–0.6 mm, length 0.5–1 m, a material axis from nylon to steel, dampings over three decades, and "
-        "free pluck and pickup positions. "
-        "Each 2.5 s clip is peak-normalised before CLAP (so loudness is not a lever) and tiled four times to "
-        "CLAP's 10 s window, exactly as "
-        "the model's own preprocessing does. Every prompt pair is run in both directions from the same 32 starts "
-        "(start 0 is the paper's string).</p>",
-    ]
-    for run in runs:
-        s = run["summary"]
-        out.append(f'<h3 id="{e(s["pair"])}">{e(s["pair"].replace("_", " vs "))}</h3>')
-        grid = s["grid"]
-        out.append(
-            f'<p class="small muted">{grid["intervals"]} intervals at {grid["integration_rate"] // 1000} kHz '
-            "internal rate, 48 kHz output, "
-            f"{s['evaluations']} iterations, {s['seconds'] / 60:.0f} min on {e(s.get('gpu') or 'GPU')}; baseline "
-            "similarities to the two prompts: "
-            f"silence {', '.join(f'{v:.3f}' for v in s['baseline_similarity']['silence'])}, white noise "
-            f"{', '.join(f'{v:.3f}' for v in s['baseline_similarity']['noise'])}.</p>"
+def semantic_section(docs_dir, base):
+    """A string before and after it is optimised towards a text prompt, or nothing if its files are not there."""
+    folder, name = SEMANTIC_EXAMPLE["folder"], SEMANTIC_EXAMPLE["name"]
+    if not (Path(docs_dir) / base / folder / f"{name}_end.wav").exists():
+        return ""
+    return (
+        heading("semantic", SEMANTIC_TITLE)
+        + f'<p class="prompt">Prompt: “{e(SEMANTIC_EXAMPLE["prompt"])}”</p>'
+        + example(
+            [
+                ("Simulated string, at the start", f"{base}/{folder}/{name}_start.wav"),
+                ("After optimising it towards the prompt", f"{base}/{folder}/{name}_end.wav"),
+            ],
+            f"{base}/{folder}/{name}.png",
+            "Spectrograms of the string at the start and after the optimisation",
         )
-        for d, direction in enumerate(s["directions"]):
-            out.append(f"<h4>towards “{e(direction['target'])}” (away from “{e(direction['contrast'])}”)</h4>")
-            gif = run["assets"].get(f"dir{d}.gif")
-            out.append('<div class="grid"><div>')
-            for it in [x for x in s["selected"] if x["direction"] == d]:
-                tag = it["tag"]
-                out.append(
-                    f'<p class="small muted">start {it["start_index"]}: similarity to target '
-                    f"{it['s_plus_start']:.3f} → {it['s_plus_end']:.3f} "
-                    f"(gain {it['gain']:+.3f}); f₀ {it['perceptual_start']['f0_hz']:.0f} → "
-                    f"{it['perceptual_end']['f0_hz']:.0f} Hz</p>"
-                )
-                for stage in ("start", "end"):
-                    key = f"{tag}_{stage}.wav"
-                    if key in run["assets"]:
-                        out.append(f'<audio controls preload="none" src="{base}/{e(run["assets"][key])}"></audio>')
-                if f"{tag}.png" in run["assets"]:
-                    out.append(
-                        f'<img src="{base}/{e(run["assets"][f"{tag}.png"])}" alt="start and end spectrograms" '
-                        'loading="lazy">'
-                    )
-            out.append("</div><div>")
-            if gif:
-                out.append(
-                    '<p class="small muted">optimisation of the best start, iteration 0 to the end</p><img '
-                    f'src="{base}/{e(gif)}" alt="optimisation animation" loading="lazy">'
-                )
-            items = [x for x in s["items"] if x["direction"] == d]
-            items.sort(key=lambda x: -x["gain"])
-            rows = [
-                [
-                    x["start_index"],
-                    f"{x['s_plus_start']:.3f}",
-                    f"{x['s_plus_end']:.3f}",
-                    f"{x['gain']:+.3f}",
-                    f"{x['perceptual_end']['f0_hz']:.0f}",
-                    fmt(x["perceptual_end"]["B"]),
-                    f"{x['perceptual_end']['t60_mode1_s']:.2f}",
-                    f"{x['material_end']['rho']:.0f}",
-                    f"{x['material_end']['E'] / 1e9:.1f}",
-                    f"{x['material_end']['T']:.0f}",
-                ]
-                for x in items[:8]
-            ]
-            out.append(
-                table(
-                    ["start", "s⁺ start", "s⁺ end", "gain", "f₀ (Hz)", "B", "T60₁ (s)", "ρ", "E (GPa)", "T (N)"],
-                    rows,
-                    numeric=range(10),
-                )
-            )
-            out.append("</div></div>")
-    return "\n".join(out)
+    )
 
 
 def icon(name):
     return f'<svg viewBox="0 0 16 16" aria-hidden="true">{ICONS[name]}</svg>'
-
-
-def chapter(number, anchor, title):
-    """A chapter heading of the page: a small label, the title and a rule."""
-    return f'<p class="eyebrow">Chapter {ORDINALS[number - 1]}</p><h2 id="{anchor}">{e(title)}</h2><hr>'
 
 
 def header_html():
@@ -646,76 +461,28 @@ def header_html():
         f'<a class="pill" href="paper/paper.pdf" data-open="paper">{icon("newspaper")} Paper</a>'
         f'<a class="pill" href="presentation/index.html" data-open="presentation">{icon("easel")} Presentation</a>'
         f'<a class="pill" href="{REPO}" target="_blank" rel="noopener">{icon("code-slash")} Code Repository</a>'
+        f'<a class="pill" href="{GITHUB}" target="_blank" rel="noopener">{icon("github")} GitHub</a>'
+        f'<a class="pill" href="{LINKEDIN}" target="_blank" rel="noopener">{icon("linkedin")} LinkedIn</a>'
         "</div></header>"
     )
 
 
-def sidebar_html(results, pairs):
-    """The contents on the left: ``(anchor, label, [(anchor, label), ...])`` entries, nested one level."""
-    entries = [("abstract", "Abstract", [])]
-    if results is not None:
-        notes = [
-            (entry["note"]["note_str"], f"MIDI {entry['note']['pitch']} · {entry['note']['label_f0_hz']:.0f} Hz")
-            for entry in results["notes"]
+def sidebar_html(sections):
+    """The contents on the left: one link for each ``(anchor, label)``."""
+    items = "".join(f'<li><a href="#{e(anchor)}">{e(label)}</a></li>' for anchor, label in sections)
+    return f'<nav class="side-tabs" aria-label="Contents"><ol class="section-nav">{items}</ol></nav>'
+
+
+def content_html(sections):
+    return "\n".join(
+        [
+            '<div class="content">',
+            '<h2 id="abstract">Abstract</h2><hr>',
+            f'<div class="abstract"><p>{e(ABSTRACT)}</p></div>',
+            *sections,
+            f'<h2 id="cite">Citation</h2><hr><pre><code>{e(BIBTEX)}</code></pre></div>',
         ]
-        entries.append(("sound-matching", "1 &nbsp;Sound matching", notes))
-    if pairs:
-        entries.append(("semantic", "2 &nbsp;Text-guided design", pairs))
-    entries.append(("cite", "Citation", []))
-    items = []
-    for anchor, label, children in entries:
-        inner = "".join(f'<li><a href="#{e(a)}">{text}</a></li>' for a, text in children)
-        items.append(f'<li><a href="#{e(anchor)}">{label}</a>{f"<ol>{inner}</ol>" if inner else ""}</li>')
-    return (
-        '<nav class="side-tabs" aria-label="Contents"><span class="tab-label">On this page</span>'
-        f'<ol class="section-nav">{"".join(items)}</ol></nav>'
     )
-
-
-def kept_semantic_section(page):
-    """The text-guided section of the page being replaced, and its ``(anchor, title)`` pairs.
-
-    That section is written from the CLAP runs' ``summary.json`` files, which live with the runs and not in
-    this repository. A rebuild without ``--semantic`` therefore carries the section over as it was last built.
-    """
-    if not page.exists():
-        return None, []
-    found = re.search(
-        r'<h2 id="semantic">.*?</h2>(?:<hr>)?(.*?)'
-        r'(?=(?:<p class="eyebrow">[^<]*</p>)?<h2 id="(?:verification|cite)")',
-        page.read_text(),
-        re.S,
-    )
-    if not found:
-        return None, []
-    body = found.group(1).strip()
-    return chapter(2, "semantic", SEMANTIC_TITLE) + "\n" + body, re.findall(r'<h3 id="([^"]+)">(.*?)</h3>', body)
-
-
-def content_html(results, semantic_html, base):
-    parts = [
-        '<div class="content">',
-        '<h2 id="abstract">Abstract</h2><hr>',
-        f'<div class="abstract"><p>{e(ABSTRACT)}</p></div>',
-        "<p>The abstract shows that a nonlinear FDTD Kirchhoff–Carrier string can be backpropagated quickly and in "
-        "flat memory with the adjoint method and "
-        "checkpointing, compiled into a CUDA kernel. "
-        "This page shows two things those gradients are for: fitting the string to recorded guitar notes, and "
-        "steering it with text through a CLAP embedding. "
-        "The optimisations below run on that kernel. "
-        "Every optimisation below keeps the string's physical parameters inside a box by a sigmoid "
-        "reparameterisation, uses Adam with per-candidate plateau decay, "
-        "and runs many candidates as one GPU batch.</p>",
-    ]
-    if results is not None:
-        parts.append(sound_matching_section(results, base + "/sound_matching"))
-    if semantic_html:
-        parts.append(semantic_html)
-    parts.append(
-        '<h2 id="cite">Citation</h2><hr>'
-        f"<p>If you use this work, please cite:</p><pre><code>{e(BIBTEX)}</code></pre></div>"
-    )
-    return "\n".join(parts)
 
 
 def image_size(path):
@@ -775,17 +542,18 @@ def sync_paper(docs_dir):
     page.get_pixmap(matrix=pymupdf.Matrix(3, 3), alpha=False).save(target / "paper.png")
 
 
-def build(results_path, semantic_runs, docs_dir, base="supplement"):
+def build(results_path, docs_dir, base="supplement"):
     docs_dir = Path(docs_dir)
     results = None
     if results_path is not None:
         with open(results_path) as handle:
             results = json.load(handle)
-    if semantic_runs:
-        semantic_html = semantic_section(semantic_runs, base + "/semantic")
-        pairs = [(run["summary"]["pair"], e(run["summary"]["pair"].replace("_", " vs "))) for run in semantic_runs]
-    else:
-        semantic_html, pairs = kept_semantic_section(docs_dir / "index.html")
+    sound = sound_section(results, base + "/sound_matching")
+    semantic = semantic_section(docs_dir, base + "/semantic")
+    contents = [("abstract", "Abstract")]
+    contents += [("sound-matching", SOUND_TITLE)] if sound else []
+    contents += [("semantic", SEMANTIC_TITLE)] if semantic else []
+    contents += [("cite", "Citation")]
     parts = [
         '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" '
         'content="width=device-width,initial-scale=1">',
@@ -793,8 +561,8 @@ def build(results_path, semantic_runs, docs_dir, base="supplement"):
         '<div class="page">',
         header_html(),
         '<main class="app-shell">',
-        sidebar_html(results, pairs),
-        content_html(results, semantic_html, base),
+        sidebar_html(contents),
+        content_html([section for section in (sound, semantic) if section]),
         "</main>",
         f"<footer>&copy; 2026 {e(TITLE)}</footer></div>",
         paper_viewer(docs_dir),
@@ -807,55 +575,16 @@ def build(results_path, semantic_runs, docs_dir, base="supplement"):
     return docs_dir / "index.html"
 
 
-def collect_semantic(run_dirs, assets_root):
-    """Copy CLAP runs' summaries, audio, images and GIFs to assets_root/<pair>/ and return the run records.
-
-    A run already under ``assets_root`` (the published one) is read in place.
-    """
-    runs = []
-    for run_dir in map(Path, run_dirs):
-        summary = json.loads((run_dir / "summary.json").read_text())
-        target = Path(assets_root) / summary["pair"]
-        target.mkdir(parents=True, exist_ok=True)
-        if run_dir.resolve() == target.resolve():
-            files = [path for path in target.iterdir() if path.is_file()]
-        else:
-            files = [
-                *(run_dir / "audio").glob("*"),
-                *(run_dir / "img").glob("*"),
-                *run_dir.glob("dir*.gif"),
-                run_dir / "summary.json",
-            ]
-            for path in files:
-                shutil.copy(path, target / path.name)
-        assets = {path.name: f"{summary['pair']}/{path.name}" for path in sorted(files) if path.name != "summary.json"}
-        runs.append({"summary": summary, "assets": assets})
-    return runs
-
-
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--docs", type=Path, default=ROOT / "docs")
     parser.add_argument(
         "--sound", type=Path, default=None, help="sound-matching results.json (default: the one under --docs)"
     )
-    parser.add_argument(
-        "--semantic",
-        type=Path,
-        nargs="*",
-        default=None,
-        help="CLAP run directories to copy in (default: the runs already under --docs)",
-    )
     args = parser.parse_args(argv)
     sound = args.sound or args.docs / "supplement" / "sound_matching" / "results.json"
-    semantic = (
-        args.semantic
-        if args.semantic is not None
-        else sorted(p.parent for p in (args.docs / "supplement" / "semantic").glob("*/summary.json"))
-    )
-    runs = collect_semantic(semantic, args.docs / "supplement" / "semantic")
     sync_paper(args.docs)
-    path = build(sound if sound.exists() else None, runs, args.docs)
+    path = build(sound if sound.exists() else None, args.docs)
     print(f"wrote {path} ({path.stat().st_size // 1024} kB)")
 
 
