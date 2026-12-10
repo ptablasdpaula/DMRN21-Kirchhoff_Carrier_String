@@ -131,7 +131,7 @@
 
           <p class="use fragment" data-fragment-index="3">Text-Guided Sound Design</p>
           <div class="over fragment" data-fragment-index="3" style="left: 4.2%; top: 17%">
-            <p class="prompt">“a metallic plucked steel string”</p>
+            <p class="prompt">“a short, muted plucked string that stops quickly”</p>
           </div>
           <div class="over fragment" data-fragment-index="3" style="left: 95.8%; top: 17%">
             <img src="figures/spectrogram_prompt.png" alt="Spectrogram of the simulated string after optimisation towards that prompt">
@@ -159,8 +159,8 @@
     and the loss compares audio with audio. The gradient tunes the physical parameters until the string
     sounds like the recording; the spectrogram on the right is the string fitted to this note.
     CLICK: TEXT-GUIDED SOUND DESIGN. Another use, following Text2FX (Chu, O'Reilly, Barnett and Pardo, ICASSP
-    2025), which steers audio effects with text. There is no target sound, only a prompt, "a metallic plucked
-    steel string". The loss is measured in a shared text-audio embedding space, CLAP's, between the prompt and
+    2025), which steers audio effects with text. There is no target sound, only a prompt, "a short, muted
+    plucked string that stops quickly". The loss is measured in a shared text-audio embedding space, CLAP's, between the prompt and
     the string's sound; the spectrogram on the right is the string after optimisation towards that prompt.
   </aside>
 </section>
@@ -169,22 +169,22 @@
 <section>
   <header><h2>Backpropagation: Autodiff</h2></header>
   <!-- The whole drawing is computed and drawn by js/forward.js (data-show="cost"), which follows the clicks:
-         at first  the string at three time steps, an empty tape, an empty bar of time
+         at first  the string at three time steps, an empty tape, an empty bar of time; the line of words below
+                   is there from the start
          click 1   the forward pass: every shape goes onto the tape (memory), the bar fills (time)
-         click 2   the backward pass: the walk from the loss back along the tape, the ten gradients growing
-         click 3   the two lines of words below -->
+         click 2   the backward pass: the walk from the loss back along the tape, the ten gradients growing -->
   <div class="body cost">
     <div class="forward" data-prevent-swipe data-label="A plucked string fixed at both ends, drawn as points at three time steps: previous, current and next. Arrows run from one point of the next step to the points it is computed from: up to four either side in the current step and, dashed, two either side in the previous step. Under the strings a tape holds the shape of every step, a bar shows the time of the forward and the backward pass, and ten bars show the gradients. Pull the string with the pointer to pluck it again"></div>
     <div class="stores">
-      <p class="fragment" data-fragment-index="2">automatic differentiation stores every shape</p>
-      <p class="quiet fragment" data-fragment-index="2">175 points × 88,200 steps → 5&nbsp;GB for one string</p>
+      <ul class="says">
+        <li>Every point of the grid is saved at every time step of the recording: one shape per step.</li>
+      </ul>
     </div>
     <!-- comments for the presenter, one per click: out of sight unless switched on -->
     <div class="comments">
       <p class="fragment fade-out" data-fragment-index="0">The string at three time steps, as points. A gradient needs the simulation run forwards, then walked backwards. Underneath: a tape for what has to be remembered, and a bar for the time it takes.</p>
       <p class="fragment current-visible" data-fragment-index="0">Each point of the next step is computed from the points around it in the last two steps. Nothing can be thrown away: automatic differentiation stores every shape as the forward pass goes, so memory grows with every step.</p>
-      <p class="fragment current-visible" data-fragment-index="1">Then it walks back through every step, last to first: it fetches the stored shapes, does the same work upside down, and adds a little to each of the ten gradients. One iteration is the forward pass plus this walk back.</p>
-      <p class="fragment" data-fragment-index="2">175 points × 88,200 steps a second is 15 million numbers for each thing that is stored: 5 GB in all for one string.</p>
+      <p class="fragment" data-fragment-index="1">Then it walks back through every step, last to first: it fetches the stored shapes, does the same work upside down, and adds a little to each of the ten gradients. One iteration is the forward pass plus this walk back. 175 points × 88,200 steps a second is 15 million numbers for each thing that is stored: 5 GB in all for one string.</p>
     </div>
   </div>
   <aside class="notes">
@@ -213,7 +213,7 @@
     down, plus a backward pass of the same length: the two halves of the bar. Each step back needs the stored
     shapes because the tension, and so the derivative of the step, depends on them, and because the
     gradients of the parameters multiply them.
-    CLICK: MEMORY-HUNGRY. Automatic differentiation keeps every shape, and its intermediate results as
+    THE NUMBERS (no click; only the line at the foot is on the slide). Automatic differentiation keeps every shape, and its intermediate results as
     well. The string is 175 moving points (176 segments) and one second of sound is 88,200 steps: 15 million
     numbers, 123 MB in float64, for every quantity kept. Measured: 5 GB for one string and one second; 32
     strings do not fit in an 80 GB GPU. That is why differentiable synthesis has preferred waveguides and
@@ -223,22 +223,23 @@
 
 <!-- ======================================================= 4. Checkpoints -->
 <section>
-  <header><h2>Backpropagation: Checkpointing</h2></header>
+  <header><h2>Checkpointing: Solving Memory</h2></header>
   <!-- The drawing of the slide before (js/forward.js, data-show="checkpoints"), with one shape in four kept:
          click 1   the forward pass: only the marked places of the tape are filled
          click 2   the backward pass: each stretch is computed again from its checkpoint, walked through, given up
-         click 3   the two lines of words below -->
+       The two lines of words below are there from the start. -->
   <div class="body cost">
     <div class="forward" data-show="checkpoints" data-prevent-swipe data-label="The string at three time steps over a tape of twelve places, of which only every fourth is kept. On the way back each stretch between two kept shapes is computed again, walked through and given up. A bar shows the time of the forward pass, of computing forward again and of the backward pass"></div>
     <div class="stores">
-      <p class="fragment" data-fragment-index="2">memory stays low, for ≈1.2–1.4× the time</p>
-      <p class="quiet fragment" data-fragment-index="2">one step in 256 is kept: 0.6–2.1&nbsp;GB, from 1 string to 128</p>
+      <ul class="says">
+        <li>We store only one shape periodically.</li>
+        <li>Then we re-synthesise the missing shapes sequentially during backpropagation.</li>
+      </ul>
     </div>
     <div class="comments">
       <p class="fragment fade-out" data-fragment-index="0">Checkpointing is the standard answer: keep the shapes of only a few steps, here one in four, the marked places. The paper keeps one step in 256.</p>
       <p class="fragment current-visible" data-fragment-index="0">The forward pass runs as in synthesis: only the marked places are filled, every other shape is thrown away.</p>
-      <p class="fragment current-visible" data-fragment-index="1">On the way back each missing stretch is computed again from its checkpoint, walked through, and given up. Memory never holds more than one stretch, and the price is a second forward pass.</p>
-      <p class="fragment" data-fragment-index="2">Measured: 0.6 to 2.1 GB whatever the batch, where storing everything ran out of memory at 32 strings, for 1.2 to 1.4 times the time.</p>
+      <p class="fragment" data-fragment-index="1">On the way back each missing stretch is computed again from its checkpoint, walked through, and given up. Memory never holds more than one stretch, and the price is a second forward pass. Measured: 0.6 to 2.1 GB whatever the batch, where storing everything ran out of memory at 32 strings, for 1.2 to 1.4 times the time.</p>
     </div>
   </div>
   <aside class="notes">
@@ -253,7 +254,7 @@
     Then the stretch before. At any moment the memory holds the checkpoints and one stretch. The price is
     time: every step is computed forward twice. (The three parts of the bar are drawn equal; only the total
     is measured.)
-    CLICK: NUMBERS. 0.6 GB for one string, 2.1 GB for 128, against 5 GB and out of memory from 32. The time
+    THE NUMBERS (no click; they are not on the slide). 0.6 GB for one string, 2.1 GB for 128, against 5 GB and out of memory from 32. The time
     goes up by 1.2 to 1.4 times: 2.7 to 4.6 s per iteration.
   </aside>
 </section>
@@ -263,27 +264,28 @@
      Space and the other "next" keys pass over the two lower ones (js/deck.js). -->
 <section>
 <section>
-  <header><h2>Sine Transform</h2></header>
+  <header><h2>Sine Transform: Allowing Parallelisation</h2></header>
   <!-- js/forward.js, data-show="patterns": the first three modes of the short string and the last one, each
        swinging at its own rate (they are stepped by the scheme, in modes). Under the drawing:
-         at first  the first line of words: as many modes as spatial points
-         click 1   under each mode its amplitude, one number; the second line of words; the rule that gives the
-                   next value of an amplitude, complete
+       under each mode its amplitude, one number; then the two lines of words, the rule that gives the next
+       value of an amplitude, complete, and one more line. All of it is there from the start: no clicks.
        Each formula is a <span class="tex"> (KaTeX); \htmlClass{added}{…} is drawn in navy. -->
   <div class="body cost">
     <div class="forward" data-show="patterns" data-label="Four small strings fixed at both ends, swinging in the shapes of mode 1, mode 2, mode 3 and mode 19, each at its own rate. Under each, one dot going up and down: the amplitude of that mode"></div>
     <div class="stores rules">
       <ul class="says">
         <li>We can decompose the finite-difference scheme into as many modes as spatial points.</li>
-        <li class="fragment" data-fragment-index="0">Any shape the string can make is a mix of their amplitudes, coupled only through tension modulation.</li>
+        <li>Any shape the string can make is a mix of their amplitudes, coupled only through tension modulation.</li>
       </ul>
-      <div class="fragment" data-fragment-index="0">
+      <div>
         <p class="rule"><span class="tex">\text{amplitude}_{m}^{\,\text{next}} \;\;=\;\; \big(a_m \;+\; \htmlClass{added}{\underbrace{G\,\lambda_m}_{\mathclap{\text{tension modulation}}}}\;\big) \;\times\; \text{amplitude}_{m}^{\,\text{current}} \;\;+\;\; b_m \times \text{amplitude}_{m}^{\,\text{before}}</span></p>
+        <ul class="says foot">
+          <li><span class="tex">\text{amplitude}_{m}^{\,\text{next}}</span> does not depend on the other modes' amplitudes, only on <span class="tex">\htmlClass{added}{G}</span>, calculated once per string at each step.</li>
+        </ul>
       </div>
     </div>
     <div class="comments">
-      <p class="fragment fade-out" data-fragment-index="0">Fixed at both ends, the string has natural shapes, its modes: the harmonics of a guitar string. On the grid there are exactly as many as moving points: 19 here, the last one a zigzag; 175 on the paper's string.</p>
-      <p class="fragment" data-fragment-index="0">One number per mode, its amplitude. Its next value needs only its own current and previous values, and one number shared by all the modes: the tension modulation. No neighbours.</p>
+      <p>Fixed at both ends, the string has natural shapes, its modes: the harmonics of a guitar string. On the grid there are exactly as many as moving points: 19 here, the last one a zigzag; 175 on the paper's string. One number per mode, its amplitude. Its next value needs only its own current and previous values, and one number shared by all the modes: the tension modulation. No neighbours.</p>
     </div>
   </div>
   <aside class="notes">
@@ -296,7 +298,7 @@
     writing the same thing; going from one to the other is the sine transform. (What swings here is computed:
     one short string holding a little of each of these four modes, stepped in modes, without losses so that
     it does not die away.)
-    CLICK: THE RULE. The whole motion of a mode is one number going up and down, its amplitude, the dot under
+    THE RULE (no click). The whole motion of a mode is one number going up and down, its amplitude, the dot under
     it. The rule gives its next value from its own current and previous values: two multiplications, by a
     and b, which are fixed for each mode by the string's parameters. No neighbours, because the stencil,
     which on the grid compared each point with its neighbours, only multiplies a mode shape by a fixed
@@ -375,19 +377,18 @@
 
 <!-- ======================================================= 6. The three steps, in modes -->
 <section>
-  <header><h2>Backpropagation: Sine Transform</h2></header>
+  <header><h2>Sine Transform: Allowing Parallelisation</h2></header>
   <!-- js/forward.js, data-show="modes": the three steps in modes from the start. Each row is the amounts of the
        string's sine shapes; the amount in hand is computed from its own column only, and step follows step.
-         click 1   the two lines of words below -->
+       The two lines of words below are there from the start: no clicks. -->
   <div class="body cost">
     <div class="forward" data-show="modes" data-prevent-swipe data-label="The string at three time steps, in modes: each row shows the amount of each of the string's nineteen sine shapes, and the amount in hand is computed from its own column only; one number, the tension, joins all the columns"></div>
     <div class="stores">
-      <p class="fragment" data-fragment-index="0">Each mode depends only on its own two previous values (highly parallelisable!)</p>
-      <p class="quiet fragment" data-fragment-index="0">the modes meet only through the tension, one number</p>
+      <p>Each mode depends only on its own two previous values (highly parallelisable!)</p>
+      <p class="quiet">the modes meet only through the tension, one number</p>
     </div>
     <div class="comments">
-      <p class="fragment fade-out" data-fragment-index="0">The same three steps as before, now in modes: each row holds the amplitude of every mode. The one in hand needs only its own column, where a point needed 14 values around it. All the modes meet in one number, the tension.</p>
-      <p class="fragment" data-fragment-index="0">After the transform this is a modal form of the scheme, close to modal methods for this string. What is particular: the modes are the grid's own, so the sound and the gradients are those of the finite-difference scheme, to rounding. 1.3 to 1.5 times faster than on the grid.</p>
+      <p>The same three steps as before, now in modes: each row holds the amplitude of every mode. The one in hand needs only its own column, where a point needed 14 values around it. All the modes meet in one number, the tension. After the transform this is a modal form of the scheme, close to modal methods for this string. What is particular: the modes are the grid's own, so the sound and the gradients are those of the finite-difference scheme, to rounding. 1.3 to 1.5 times faster than on the grid.</p>
     </div>
   </div>
   <aside class="notes">
@@ -399,7 +400,7 @@
     stencil's eigenvectors, with eigenvalue -4 s² (1 + s²/3) / h², s = sin(π m / 2N)): one multiplication
     where the stencil was. The only thing the modes share is the nonlinear tension, one number that every
     mode adds to and every mode reads. The arrows keep sliding, mode after mode, step after step.
-    CLICK: WHAT IT IS. After the transform this is a modal form of the scheme: one two-step rule per mode,
+    WHAT IT IS (no click). After the transform this is a modal form of the scheme: one two-step rule per mode,
     coupled through the tension, as in modal methods for the Kirchhoff-Carrier string (Bilbao, DAFx 2004;
     Diaz and Sandler, DAFx 2025, which is differentiable and in JAX). What is particular here is which modes:
     the grid's own, with the stencil's numbers, as many as moving points. So it is the finite-difference
@@ -416,16 +417,15 @@
   <header><h2>Backpropagation: Hand-written CUDA Kernel</h2></header>
   <!-- js/forward.js, data-show="kernel": the modes of the slide before, each in the lane of its own thread.
          click 1   one whole iteration, with checkpoints, every mode of a step at once
-         click 2   the sentence below -->
+       The sentence below is there from the start. -->
   <div class="body cost">
     <div class="forward" data-show="kernel" data-prevent-swipe data-label="The amounts of the nineteen sine shapes at three time steps, each in the lane of its own thread, inside one block of threads per string. One number, the tension, joins the lanes. Below, the tape with its checkpoints, the bar of time and the ten gradients"></div>
     <div class="stores">
-      <p class="fragment" data-fragment-index="1">We combine checkpointing and the sine transform in a hand-written CUDA kernel: highly parallel and lightweight.</p>
+      <p>We combine checkpointing and the sine transform in a hand&#8209;written CUDA kernel: highly parallel and lightweight.</p>
     </div>
     <div class="comments">
       <p class="fragment fade-out" data-fragment-index="0">Both passes derived by hand and written as one GPU program. One thread per mode, one block of threads per string; the only thing the threads of a block share is the tension.</p>
-      <p class="fragment current-visible" data-fragment-index="0">The loop over time runs inside the kernel: every thread carries its own mode through 256 steps before anything comes back, and the tape holds one number per mode per step.</p>
-      <p class="fragment" data-fragment-index="1">0.37 s per iteration up to 64 strings at once: 5 to 9 times faster than the compiled program, in 0.6 to 1.2 GB.</p>
+      <p class="fragment" data-fragment-index="0">The loop over time runs inside the kernel: every thread carries its own mode through 256 steps before anything comes back, and the tape holds one number per mode per step. 0.37 s per iteration up to 64 strings at once: 5 to 9 times faster than the compiled program, in 0.6 to 1.2 GB.</p>
     </div>
   </div>
   <aside class="notes">
@@ -438,7 +438,7 @@
     where the compiled program goes through the framework's loop step after step. And the backward pass is
     derived by hand, so the tape holds exactly what it needs, one number per mode per step of the current
     stretch, not every intermediate result. (The speed of the animation is not to scale.)
-    CLICK: NUMBERS. 0.37 s per iteration up to a batch of 64, 0.51 s at 128: 5 to 9 times faster than the
+    THE NUMBERS (no click; they are not on the slide). 0.37 s per iteration up to a batch of 64, 0.51 s at 128: 5 to 9 times faster than the
     compiled modes, with 0.6 to 1.2 GB. All four methods return the same gradient of the same scheme.
   </aside>
 </section>

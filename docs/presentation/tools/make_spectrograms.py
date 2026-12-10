@@ -17,12 +17,13 @@ SUPPLEMENT = DECK.parent / "supplement"
 
 # picture name -> recording
 SOURCES = {
-    # a recorded acoustic guitar note from NSynth (pitch 50, velocity 100): the sound-matching target
-    "spectrogram_guitar": "sound_matching/guitar_acoustic_010-050-100/steel/target_matched_level.wav",
+    # a recorded acoustic guitar note from NSynth (pitch 76, velocity 50): the sound-matching target. Of all the
+    # fits, this note's has the lowest loss.
+    "spectrogram_guitar": "sound_matching/guitar_acoustic_010-076-050/steel/target_matched_level.wav",
     # the simulated string fitted to that note
-    "spectrogram_matched": "sound_matching/guitar_acoustic_010-050-100/steel/fit.wav",
-    # the simulated string optimised towards the prompt "a metallic plucked steel string"
-    "spectrogram_prompt": "semantic/metallic_dull/dir0_rank0_end.wav",
+    "spectrogram_matched": "sound_matching/guitar_acoustic_010-076-050/steel/fit.wav",
+    # the simulated string optimised towards the prompt "a short, muted plucked string that stops quickly"
+    "spectrogram_prompt": "semantic/sustain_muted/dir1_rank0_end.wav",
 }
 
 SECONDS = 2.5

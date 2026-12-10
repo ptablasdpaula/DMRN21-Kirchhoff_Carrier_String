@@ -11,8 +11,8 @@
      data-show="checkpoints"  click 1  the forward pass, keeping one shape in EVERY
                               click 2  the backward pass: each stretch is computed again from its checkpoint,
                                        walked through, and thrown away
-     data-show="patterns"     the first modes of the string and the last one, each swinging at its own rate
-                              click 1  under each, its amplitude, one number
+     data-show="patterns"     the first modes of the string and the last one, each swinging at its own rate,
+                              and under each its amplitude, one number
      data-show="modes"        the three steps in modes: each row is the amounts of the string's sine shapes, the
                               amount in hand reads only its own column, and step follows step without end
      data-show="kernel"       click 1  the whole iteration in modes, all modes at once, at the kernel's pace
@@ -541,9 +541,9 @@ var ForwardPass = (function () {
     }
     return phases;
   }
-  // The mode shapes on their own. `values`: for each shape shown, where it is in its swing (1: where it started).
-  // `level`: 0 the shapes; 1 also the amplitude of each, one number.
-  function humps(values, level) {
+  // The mode shapes on their own, and under each its amplitude, one number. `values`: for each shape shown, where
+  // it is in its swing (1: where it started).
+  function humps(values) {
     var P = PATTERNS, out = name("pattern", P.y), last = P.shown.length - 1, middles = [];
     P.shown.forEach(function (m, n) {
       var x = n < last ? LEFT + n * (P.width + P.gap) : RIGHT - P.width - 20, cx = x + P.width / 2, d = blank(), k;
@@ -557,7 +557,6 @@ var ForwardPass = (function () {
         '" text-anchor="middle">' + NAMES.mode + " " + m + "</text>";
       if (n === last) out += '<text class="row-name" x="' + (x - (x - (LEFT + (last - 1) * (P.width + P.gap) + P.width)) / 2) + '" y="' + (P.y + 4) + '" text-anchor="middle">' + NAMES.more + "</text>";
     });
-    if (level < 1) return out;
     out += name("amount", P.amountY);
     middles.forEach(function (cx, n) {
       var y = P.amountY - P.amountLift * values[n];
@@ -580,7 +579,7 @@ var ForwardPass = (function () {
         before = now; now = following; following = advance(before, now, rescale, FREE);
         reached += 1;
       }
-      return humps(P.shown.map(function (m) { return (now[m] + (following[m] - now[m]) * (steps - whole)) / start[m]; }), show.level);
+      return humps(P.shown.map(function (m) { return (now[m] + (following[m] - now[m]) * (steps - whole)) / start[m]; }));
     };
   }
 
@@ -623,8 +622,8 @@ var ForwardPass = (function () {
       var still = PATTERNS.shown.map(function () { return 1; }), move = { always: true, make: swinging };
       return {
         view: MODAL, bare: true, scenery: function () { return ""; },
-        stills: function () { return [humps(still, 0), humps(still, 1)]; },
-        opening: move, clicks: [move], // one movement for both states of the slide: it does not start again at the click
+        stills: function () { return [humps(still)]; },
+        opening: move, clicks: [], // the slide has no clicks: they swing for as long as it is shown
       };
     })(),
     modes: (function () {
@@ -638,7 +637,7 @@ var ForwardPass = (function () {
           var modes = three(show.modes, 0);
           return [show.stage.scenery + known(MODAL, modes) + computing(MODAL, modes, SHOWN)];
         },
-        opening: move, clicks: [move], // one movement for both states of the slide: it does not start again at the click
+        opening: move, clicks: [], // the slide has no clicks: step follows step for as long as it is shown
       };
     })(),
     kernel: {
@@ -669,7 +668,7 @@ var ForwardPass = (function () {
   function build(host) {
     var key = host.dataset.show || "cost", kind = KINDS[key], svg = [], count, n;
     var show = { host: host, id: "forward-" + shows.size, kind: kind, every: kind.every || 1, pace: kind.pace, together: !!kind.together,
-      playing: null, frame: null, dragging: false, level: 0 };
+      playing: null, frame: null, dragging: false };
     show.keeps = function (i) { return i % show.every === 0; };
     take(show);
     strike(show, PLUCK.at, 1);
@@ -744,7 +743,6 @@ var ForwardPass = (function () {
       if (show.dragging) return;
       if (calm || !slide || !slide.contains(host)) return rest(show);
       var early = click < 0, move = early ? show.kind.opening : show.kind.clicks[click];
-      show.level = early ? 0 : click + 1; // how many clicks have been made
       if (move && (move.always || shown)) { if (!(move.always && show.playing === move)) play(show, move); }
       else if (early || move || !shown || show.frame === null) rest(show);
     });

@@ -232,6 +232,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 190px; /* wider than the pictures: a prompt of a few words then takes three lines, not four */
+  text-wrap: balance;
   padding: 8px;
   color: var(--ink);
   font-size: 19px;
@@ -561,7 +563,7 @@ body {
 .reveal .body.cost .rules {
   padding-left: 0;
 }
-.reveal .body.cost .rules .says {
+.reveal .body.cost .says {
   display: block;
   width: max-content;
   max-width: 1120px;
@@ -573,11 +575,16 @@ body {
   line-height: 1.3;
   color: var(--ink);
 }
-.reveal .body.cost .rules .says li + li {
+.reveal .body.cost .says li + li {
   margin-top: 6px;
 }
-.reveal .body.cost .rules .says li::marker {
+.reveal .body.cost .says li::marker {
   color: var(--navy);
+}
+.reveal .body.cost .rules .says.foot {
+  margin-top: 14px;
+  font-size: 21px;
+  white-space: nowrap;
 }
 .reveal .body.cost .rules p.rule {
   margin-top: 18px;

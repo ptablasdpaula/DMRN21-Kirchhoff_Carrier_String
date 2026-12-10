@@ -56,11 +56,15 @@ BIBTEX = """@inproceedings{Tablas:2026:Efficient,
 # The one example of each application that the page shows. Change these to show another.
 SOUND_TITLE = "Sound Matching"
 # a note of results.json and one of its string families (None: the family that fits it best)
-SOUND_EXAMPLE = {"note": "guitar_acoustic_010-050-100", "family": None}
+SOUND_EXAMPLE = {"note": "guitar_acoustic_010-076-050", "family": None}  # the lowest loss of all the fits
 SEMANTIC_TITLE = "Text-Guided Sound Synthesis"
 # a folder under docs/supplement/semantic, the files <name>_start.wav, <name>_end.wav and <name>.png in it, and
 # the prompt the string was optimised towards
-SEMANTIC_EXAMPLE = {"folder": "metallic_dull", "name": "dir0_rank0", "prompt": "a metallic plucked steel string"}
+SEMANTIC_EXAMPLE = {
+    "folder": "sustain_muted",
+    "name": "dir1_rank0",
+    "prompt": "a short, muted plucked string that stops quickly",
+}
 
 # Bootstrap Icons 1.11.3 (MIT licence): the inner markup of each 16 x 16 icon.
 ICONS = {
