@@ -863,7 +863,9 @@ body {
 .reveal section.end .card .what {
   margin-top: 6px;
   font-size: 26px;
+  line-height: 1.25;
   color: var(--navy);
+  text-wrap: balance; /* two lines of about the same length */
 }
 .reveal section.end .closing {
   text-align: left;
